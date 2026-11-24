@@ -42,5 +42,5 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           gh release create "$RELEASE_TAG" dist/*.tar.gz dist/SHA256SUMS \
-            --draft --verify-tag --title "Flux Pro $RELEASE_TAG" \
+            --draft --verify-tag --title "Linux Flux Pro $RELEASE_TAG" \
             --notes-file dist/RELEASE_NOTES.md

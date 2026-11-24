@@ -1,12 +1,16 @@
-# Flux Pro display protocol
+# Case display protocol
 
 This project implements the display write path observed in iUnity 3.1.0.0 and
 validated with Linux `hidraw` writes. Linux's existing HID driver is sufficient;
 no firmware update or custom kernel driver is involved.
 
-## Supported controller
+## Supported controllers
 
-- USB vendor/product: `2022:0522`.
+Both supported cases share USB vendor/product `2022:0522`, one 64-byte
+unnumbered interrupt OUT report, and the output packet format below.
+
+### Antec Flux Pro
+
 - USB manufacturer/product strings observed: `HWCX` / `USB info.`.
 - HID interface 0, 64-byte interrupt IN and OUT reports, without report IDs.
 - Exact 31-byte report descriptor:
@@ -16,9 +20,24 @@ no firmware update or custom kernel driver is involved.
 75 08 81 02 19 01 29 08 95 40 75 08 91 02 c0
 ```
 
-The daemon checks USB bus type, VID/PID, and this descriptor through ioctls on
-the opened file descriptor before writing. Other descriptors need separate
-validation, even if their USB IDs match.
+### Antec Performance 1 FT
+
+- USB manufacturer/product strings observed: `DINK_HID_DEVICE`.
+- Vendor-defined collections with two 64-byte input reports and one 64-byte
+  unnumbered output report.
+- Exact 70-byte report descriptor:
+
+```text
+06 a0 ff 09 01 a1 01 09 02 a1 00 06 a1 ff 09 03
+09 04 15 80 25 7f 35 00 45 ff 75 08 95 40 81 02
+09 05 09 06 15 80 25 7f 35 00 45 ff 75 08 95 40
+81 02 09 05 09 06 15 80 25 7f 35 00 45 ff 75 08
+95 40 91 02 c0 c0
+```
+
+The daemon checks USB bus type, VID/PID, and one of these documented
+descriptors through ioctls on the opened file descriptor before writing.
+Other descriptors need separate validation, even if their USB IDs match.
 
 ## Output packet
 

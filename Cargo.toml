@@ -1,8 +1,8 @@
 [package]
 name = "flux-pro"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
-description = "Linux temperature display daemon for the Antec Flux Pro"
+description = "Linux temperature display daemon for supported Antec case displays"
 license = "MIT"
 repository = "https://github.com/renanmt/linux-flux-pro"
 readme = "README.md"

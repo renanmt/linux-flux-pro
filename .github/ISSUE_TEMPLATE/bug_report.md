@@ -6,7 +6,8 @@ about: Report a problem or a tested controller/sensor combination
 **What happened / what you expected**
 
 **Environment**
-- Flux Pro version:
+- Software version:
+- Case model (Flux Pro / Performance 1 FT / other):
 - Distribution and kernel:
 - CPU / GPU models:
 - USB VID:PID and controller descriptor (if relevant):
