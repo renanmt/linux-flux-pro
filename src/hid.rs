@@ -5,10 +5,22 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub const DESCRIPTOR: &[u8] = &[
+/// Flux Pro: 64-byte unnumbered IN/OUT reports (31-byte descriptor).
+pub const FLUX_PRO_DESCRIPTOR: &[u8] = &[
     0x05, 0x01, 0x09, 0x00, 0xa1, 0x01, 0x15, 0x00, 0x25, 0xff, 0x19, 0x01, 0x29, 0x08, 0x95, 0x40,
     0x75, 0x08, 0x81, 0x02, 0x19, 0x01, 0x29, 0x08, 0x95, 0x40, 0x75, 0x08, 0x91, 0x02, 0xc0,
 ];
+/// Antec Performance 1 FT (DINK_HID_DEVICE): vendor collections with two
+/// 64-byte input reports and one 64-byte unnumbered output report.
+pub const PERFORMANCE_1_FT_DESCRIPTOR: &[u8] = &[
+    0x06, 0xa0, 0xff, 0x09, 0x01, 0xa1, 0x01, 0x09, 0x02, 0xa1, 0x00, 0x06, 0xa1, 0xff, 0x09, 0x03,
+    0x09, 0x04, 0x15, 0x80, 0x25, 0x7f, 0x35, 0x00, 0x45, 0xff, 0x75, 0x08, 0x95, 0x40, 0x81, 0x02,
+    0x09, 0x05, 0x09, 0x06, 0x15, 0x80, 0x25, 0x7f, 0x35, 0x00, 0x45, 0xff, 0x75, 0x08, 0x95, 0x40,
+    0x81, 0x02, 0x09, 0x05, 0x09, 0x06, 0x15, 0x80, 0x25, 0x7f, 0x35, 0x00, 0x45, 0xff, 0x75, 0x08,
+    0x95, 0x40, 0x91, 0x02, 0xc0, 0xc0,
+];
+/// Every report descriptor accepted for the shared `2022:0522` USB ID.
+pub const DESCRIPTORS: &[&[u8]] = &[FLUX_PRO_DESCRIPTOR, PERFORMANCE_1_FT_DESCRIPTOR];
 const HID_ID: &str = "HID_ID=0003:00002022:00000522";
 
 pub fn discover(root: &Path) -> Vec<PathBuf> {
@@ -46,6 +58,7 @@ fn validate(file: &File) -> io::Result<()> {
         size: 0,
         value: [0; 4096],
     };
+    let accepted: &'static [u8];
     // SAFETY: Linux hidraw ioctls use these repr(C) layouts from linux/hidraw.h.
     // Both buffers are initialized, writable and alive for the synchronous calls.
     // The FD belongs to the File we subsequently write, avoiding a sysfs/open race.
@@ -59,7 +72,9 @@ fn validate(file: &File) -> io::Result<()> {
             return Err(io::Error::last_os_error());
         }
         if info.bus != 3 || info.vendor != 0x2022 || info.product != 0x0522 {
-            return Err(io::Error::other("opened device is not the Flux Pro"));
+            return Err(io::Error::other(
+                "opened device is not a supported 2022:0522 display",
+            ));
         }
         if libc::ioctl(
             file.as_raw_fd(),
@@ -69,9 +84,13 @@ fn validate(file: &File) -> io::Result<()> {
         {
             return Err(io::Error::last_os_error());
         }
-        if descriptor_size != DESCRIPTOR.len() as libc::c_int {
+        let Some(found) = DESCRIPTORS
+            .iter()
+            .find(|d| d.len() as libc::c_int == descriptor_size)
+        else {
             return Err(io::Error::other("unrecognized HID descriptor length"));
-        }
+        };
+        accepted = *found;
         descriptor.size = descriptor_size as u32;
         if libc::ioctl(
             file.as_raw_fd(),
@@ -82,8 +101,7 @@ fn validate(file: &File) -> io::Result<()> {
             return Err(io::Error::last_os_error());
         }
     }
-    if descriptor.size as usize != DESCRIPTOR.len()
-        || &descriptor.value[..DESCRIPTOR.len()] != DESCRIPTOR
+    if descriptor.size as usize != accepted.len() || &descriptor.value[..accepted.len()] != accepted
     {
         return Err(io::Error::other("unrecognized HID descriptor"));
     }
@@ -141,7 +159,7 @@ impl Hid {
                 }
                 if devices.len() != 1 {
                     return Err(io::Error::other(format!(
-                        "expected one Flux Pro device, found {}",
+                        "expected one supported display device, found {}",
                         devices.len()
                     )));
                 }
@@ -229,5 +247,32 @@ mod tests {
             fs::write(d.join("uevent"), id).unwrap();
         }
         assert_eq!(discover(root.path()), vec![PathBuf::from("/dev/hidraw1")]);
+    }
+    #[test]
+    fn accepted_descriptors_declare_64_byte_unnumbered_output() {
+        // The write path sends one 64-byte report with a zero report-ID prefix;
+        // every accepted descriptor must declare a 64-item output collection.
+        for descriptor in DESCRIPTORS {
+            assert!(
+                descriptor.windows(2).any(|w| w == [0x95, 0x40]),
+                "no 64-item report count"
+            );
+            assert!(
+                descriptor.windows(2).any(|w| w == [0x91, 0x02]),
+                "no unnumbered output collection"
+            );
+        }
+    }
+    #[test]
+    fn accepted_descriptors_are_distinct_lengths() {
+        for (i, a) in DESCRIPTORS.iter().enumerate() {
+            for b in DESCRIPTORS[i + 1..].iter() {
+                assert_ne!(
+                    a.len(),
+                    b.len(),
+                    "length-based selection must stay unambiguous"
+                );
+            }
+        }
     }
 }

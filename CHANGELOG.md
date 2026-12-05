@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 — 2026-11-24
+
+- Added the Antec Performance 1 FT case display (same `2022:0522` USB ID,
+  70-byte vendor HID descriptor, validated at device open).
+- Generalized display-related wording from "Flux Pro" to "supported Antec
+  case display" in user-facing text, docs, and diagnostics.
+
 ## 0.1.0 — 2026-10-13
 
 Initial public release.

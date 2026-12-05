@@ -100,7 +100,7 @@ fn list() {
     }
     for device in hid::discover(Path::new("/sys/class/hidraw")) {
         println!(
-            "Flux Pro {} (node {})",
+            "case display {} (node {})",
             device.display(),
             if device.exists() { "present" } else { "absent" }
         );

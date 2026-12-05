@@ -3,7 +3,8 @@
 [![CI](https://github.com/renanmt/linux-flux-pro/actions/workflows/ci.yml/badge.svg)](https://github.com/renanmt/linux-flux-pro/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Display CPU and GPU temperatures on your **Antec Flux Pro** case under Linux.
+Display CPU and GPU temperatures on your **Antec case display** under Linux —
+currently the Antec Flux Pro and the Antec Performance 1 FT.
 
 A small Rust daemon reads Linux temperature sensors and sends updates directly
 to the case over USB HID. It uses the kernel's existing `hidraw` interface;
@@ -13,16 +14,18 @@ there is no custom kernel module, Python runtime, or `nvidia-smi` subprocess.
 
 | Component | Support |
 | --- | --- |
-| Case display | Antec Flux Pro, USB `2022:0522`, with the [documented HID descriptor](docs/PROTOCOL.md) |
+| Case display | Antec Flux Pro and Antec Performance 1 FT, USB `2022:0522`, with a [documented HID descriptor](docs/PROTOCOL.md) |
 | AMD CPU | Automatic `k10temp:Tctl` selection; hardware-tested |
 | Intel CPU | Automatic `coretemp` package selection; needs community hardware testing |
 | NVIDIA GPU | Direct NVML access; hardware-tested with an RTX 4080 |
 | AMD / other hwmon GPU | Explicit sensor selection, e.g. `hwmon:amdgpu:edge`; needs community hardware testing |
 
-Tested on Arch Linux / Omarchy with the controller revision described above.
-Other revisions can share the same USB ID: the daemon checks the exact HID
-report descriptor and refuses an unknown revision. Please report yours if it
-is rejected. This initial release controls the temperature display only.
+Tested on Arch Linux / Omarchy with the controller revision described above,
+and on Ubuntu with the Antec Performance 1 FT (`DINK_HID_DEVICE`, 70-byte
+descriptor, AMD CPU and NVIDIA RTX 5080). Other revisions can share the same
+USB ID: the daemon checks the exact HID report descriptor and refuses an
+unknown revision. Please report yours if it is rejected. This initial release
+controls the temperature display only.
 It does not control fans or RGB lighting. This is an independent project,
 unaffiliated with Antec.
 
@@ -36,12 +39,12 @@ for GPU access, so both groups must exist on your distribution.
 
 Download the `.tar.gz` binary archive and `SHA256SUMS` from
 [Releases](https://github.com/renanmt/linux-flux-pro/releases/latest) into the
-same directory. For v0.1.0:
+same directory. For v0.2.0:
 
 ```sh
 sha256sum --check SHA256SUMS
-tar -xzf flux-pro-v0.1.0-x86_64-unknown-linux-gnu.tar.gz
-cd flux-pro-v0.1.0-x86_64-unknown-linux-gnu
+tar -xzf flux-pro-v0.2.0-x86_64-unknown-linux-gnu.tar.gz
+cd flux-pro-v0.2.0-x86_64-unknown-linux-gnu
 ./flux-pro --list
 ./flux-pro --dry-run --once
 sudo ./install.sh --system
